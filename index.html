@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>আমার AI চ্যাট অ্যাপ</title>
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Roboto', sans-serif;
+      background-color: #f5f5f5;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+    header {
+      background-color: #4a90e2;
+      color: white;
+      padding: 15px;
+      text-align: center;
+      font-size: 1.5rem;
+      font-weight: bold;
+    }
+    #chat-container {
+      flex: 1;
+      padding: 15px;
+      overflow-y: auto;
+      display: flex; /* মেসেজগুলো সঠিকভাবে সাজানোর জন্য */
+      flex-direction: column; /* মেসেজগুলো ওপর থেকে নিচে সাজানোর জন্য */
+    }
+    .message {
+      margin: 10px 0;
+      padding: 10px 15px;
+      border-radius: 15px;
+      max-width: 80%;
+      word-wrap: break-word;
+      /* ট্রানজিশন (Transition) যুক্ত করা */
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+    }
+    /* অ্যানিমেশন শেষ হলে স্টাইল */
+    .message.loaded {
+        opacity: 1;
+        transform: translateY(0);
+    }
+
+    .user {
+      background-color: #d1f5d3;
+      align-self: flex-end;
+    }
+    .ai {
+      background-color: #e2e2e2;
+      align-self: flex-start;
+    }
+    
+    /* লোডিং/টাইপিং মেসেজের জন্য নতুন স্টাইল */
+    .ai.typing {
+        background-color: #fffacd; /* হালকা হলুদ ব্যাকগ্রাউন্ড */
+        font-style: italic;
+        color: #808080;
+    }
+
+    #input-container {
+      display: flex;
+      padding: 10px;
+      background-color: #fff;
+      border-top: 1px solid #ccc;
+    }
+    #user-input {
+      flex: 1;
+      padding: 10px;
+      font-size: 1rem;
+      border-radius: 20px;
+      border: 1px solid #ccc;
+      outline: none;
+    }
+    #send-btn {
+      margin-left: 10px;
+      padding: 10px 20px;
+      border: none;
+      background-color: #4a90e2;
+      color: white;
+      font-weight: bold;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+    #send-btn:disabled {
+        background-color: #a8c8e8;
+        cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+  <header>আমার AI অ্যাপ</header>
+  <div id="chat-container"></div>
+  <div id="input-container">
+    <input type="text" id="user-input" placeholder="আপনার মেসেজ লিখুন...">
+    <button id="send-btn">পাঠান</button>
+  </div>
+
+  <script>
+    const chatContainer = document.getElementById('chat-container');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+    let isAITyping = false; // একাধিক বার মেসেজ পাঠানো আটকানোর জন্য
+
+    function appendMessage(content, type, isTyping = false) {
+      const msg = document.createElement('div');
+      msg.classList.add('message', type);
+      if (isTyping) {
+          msg.classList.add('typing');
+      }
+      msg.textContent = content;
+      chatContainer.appendChild(msg);
+      
+      // অ্যানিমেশন যুক্ত করা
+      setTimeout(() => msg.classList.add('loaded'), 50);
+
+      // স্বয়ংক্রিয়ভাবে স্ক্রোল করা
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return msg; // লোডিং মেসেজটি রিটার্ন করা হলো
+    }
+
+    function getAIResponse(userMsg) {
+      // এটি একটি ডামি ফাংশন। এখানে আপনি একটি আসল API কল যুক্ত করতে পারেন।
+      const responses = [
+          "আপনি জানতে চাইছেন: '" + userMsg + "'। আমি এই প্রশ্নের উত্তর খুঁজে বের করছি।",
+          "খুবই ভালো প্রশ্ন! এই বিষয়ে আরও কিছু তথ্য দিতে পারি?",
+          "আমি বুঝেছি যে আপনি একটি চ্যাট অ্যাপ তৈরি করতে চান। আপনি এখন একটি মোবাইল অ্যাপের দিকে এগিয়ে যেতে পারেন! 🚀",
+          "দুঃখিত, আমি কেবল ডামি উত্তর দিচ্ছি। আমাকে একটি আসল এআইতে যুক্ত করলে ভালো হবে।",
+          "আমি প্রস্তুত! আপনি কি পরবর্তী ফিচার সম্পর্কে জানতে চান?"
+      ];
+      const randomIndex = Math.floor(Math.random() * responses.length);
+      return responses[randomIndex];
+    }
+
+    function processMessage() {
+      const msg = userInput.value.trim();
+      if(msg === '' || isAITyping) return;
+
+      isAITyping = true;
+      sendBtn.disabled = true; // সেন্ড বাটন অক্ষম (Disable) করুন
+      
+      // ১. ব্যবহারকারীর মেসেজ যোগ করুন
+      appendMessage(msg, 'user');
+      userInput.value = '';
+
+      // ২. লোডিং/টাইপিং মেসেজ যোগ করুন
+      const typingMsg = appendMessage("🤖 টাইপ করছে...", 'ai', true);
+
+      // ৩. AI রেসপন্স পাওয়ার জন্য সিমুলেটেড বিলম্ব
+      setTimeout(() => {
+        const aiResp = getAIResponse(msg);
+
+        // ৪. লোডিং মেসেজটি সরিয়ে দিন
+        if (typingMsg) {
+            chatContainer.removeChild(typingMsg);
+        }
+        
+        // ৫. আসল উত্তরটি যোগ করুন
+        appendMessage(aiResp, 'ai');
+
+        // ৬. অ্যাপকে স্বাভাবিক অবস্থায় ফিরিয়ে আনা
+        isAITyping = false;
+        sendBtn.disabled = false;
+        userInput.focus(); // ইনপুট বক্সে ফোকাস ফিরিয়ে আনা
+      }, 1500); // ১.৫ সেকেন্ডের বিলম্ব
+    }
+
+    sendBtn.addEventListener('click', processMessage);
+
+    userInput.addEventListener('keypress', (e) => {
+      if(e.key === 'Enter') processMessage();
+    });
+    
+    // ওয়েলকাম মেসেজ যোগ করা
+    appendMessage("স্বাগতম! আমি একটি ডামি AI চ্যাট অ্যাপ। আপনি কিছু লিখে পাঠান।", 'ai');
+    
+  </script>
+</body>
+    </html>
